@@ -11,6 +11,7 @@ function mock(){
         setExtensionPrompt(k,v){prompts.push(v)},saveMetadataDebounced(){counter++},saveSettingsDebounced(){},
         ConnectionManagerRequestService:{async sendRequest(...args){
             calls.push(args);
+            if(args[1].length===1)return {content:'{"minutes":0,"items":[]}'};
             return {content:JSON.stringify({minutes:5,items:[{kind:'dm',by:'甲',to:['小白'],text:'带伞了吗？'}]})};
         }}};
     const ctl=createController(()=>ctx,()=>{});
@@ -49,6 +50,70 @@ test('bad JSON, wildcard DM and fake player actions fail closed',()=>{
     assert.deepEqual(parseResult('~~~json\n{"items":[]}\n~~~').items,[]);
     for(const row of [{kind:'dm',by:'甲',to:['*']},{kind:'forum',by:'玩家'},{kind:'unknown',by:'a'}])
         assert.throws(()=>normalize({items:[{...row,text:'test'}]},[],'玩家'));
+});
+test('model wrappers, reasoning and markdown leave the actual answer intact',()=>{
+    const item={kind:'forum',by:'甲',text:'她说：“看这里” {"x": "}"} ,] ✨'};
+    const expected={minutes:4,items:[item]};
+    const json=JSON.stringify(expected);
+    assert.deepEqual(parseResult({content:expected}),expected);
+    assert.deepEqual(parseResult({choices:[{message:{content:json},finish_reason:'stop'}]}),expected);
+    assert.deepEqual(parseResult({content:[
+        {type:'thinking',text:'{"items":[]}'},
+        {type:'text',text:json.slice(0,16)},{type:'text',text:json.slice(16)}
+    ]}),expected);
+    assert.deepEqual(parseResult('<think>参考 {"items":[]}</think>\n~~~json\n'+json+'\n~~~'),expected);
+    assert.deepEqual(parseResult(JSON.stringify([item])),{items:[item]});
+    assert.deepEqual(parseResult('{"items":[{"kind":"forum","by":"甲","text":"上,]\n下",},],}'),
+        {items:[{kind:'forum',by:'甲',text:'上,]\n下'}]});
+});
+test('refuse truncated, malformed, ambiguous or missing answers without printing private content',()=>{
+    assert.throws(()=>parseResult({content:'{"items":[]}',finish_reason:'length'}),/截断/);
+    assert.throws(()=>parseResult('{"items":[{"kind":"forum","text":"secret"}'),/截断/);
+    assert.throws(()=>parseResult('<think>{"items":[]}'),/截断/);
+    assert.throws(()=>parseResult('{"items":[]} {"items":[]}'),/多份/);
+    assert.throws(()=>parseResult('{"events":[]}'),/缺少 items/);
+    assert.throws(()=>parseResult('{"items": [bad]}'),/语法/);
+    assert.throws(()=>parseResult('{"items":[,]}'),/语法/);
+    assert.throws(()=>parseResult({content:null}),/返回为空/);
+    assert.throws(()=>parseResult({content:[{type:'reasoning',text:'{"items":[]}'}]}),/返回为空/);
+    assert.throws(()=>parseResult({error:{message:'secret'}}),err=>!err.message.includes('secret'));
+});
+test('save and test verifies JSON without sending story or writing a turn',async()=>{
+    const {ctl,ctx}=mock();
+    ctl.configure({enabled:true,profile:'side',note:'secret',tokens:512});
+    const responses=['OK','{"items":[]}'];
+    ctx.ConnectionManagerRequestService.sendRequest=async(profile,messages,tokens)=>{
+        assert.doesNotMatch(JSON.stringify(messages),/secret|下雨|小白/);
+        assert.match(messages[0].content,/"items"/);
+        assert.equal(tokens,512);
+        return {content:responses.shift()};
+    };
+    await ctl.run(true);
+    assert.match(ctl.read().status,/不符合 JSON/);
+    await ctl.run(true);
+    assert.match(ctl.read().status,/JSON 格式检查通过/);
+    assert.equal(ctl.read().state.turn,0);
+    assert.equal(ctl.read().count,2);
+});
+test('limited output shortens requests, failed turns are atomic and do not retry',async()=>{
+    const {ctl,ctx}=mock();
+    ctl.configure({enabled:true,profile:'side',tokens:256});
+    let calls=0;
+    ctx.ConnectionManagerRequestService.sendRequest=async(profile,messages)=>{
+        assert.match(messages[0].content,/0~1 条/);
+        calls++;
+        return {content:'{"items":[{"kind":"forum","text":"secret","by":"甲"}'};
+    };
+    const stamp=ctl.read().state.stamp;
+    await ctl.run();
+    assert.match(ctl.read().status,/截断/);
+    assert.doesNotMatch(ctl.read().status,/secret/);
+    assert.equal(ctl.read().state.stamp,stamp);
+    assert.equal(calls,1);
+    ctx.ConnectionManagerRequestService.sendRequest=async()=>({content:'[{"kind":"forum","by":"甲","text":"你好"}]'});
+    await ctl.run();
+    assert.equal(ctl.read().state.turn,1);
+    assert.equal(ctl.read().state.rows[0].text,'你好');
 });
 test('default off, correct profile, test contains no story, daily cap and undo',async()=>{
     const {ctl,calls,prompts,saves}=mock();

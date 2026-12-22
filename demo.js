@@ -29,7 +29,7 @@ const sample={chat,chatId:'demo',name1:ME,name2:'林晚晴',chatMetadata:{puppyS
     extensionSettings:{connectionManager:{profiles:[{name:'本地剧本 · 食堂之后',id:'local'}]}},
     eventTypes:{},eventSource:{on(){}},ConnectionManagerRequestService:{async sendRequest(id,messages){
         await new Promise(resolve=>setTimeout(resolve,480));
-        if(messages.length===1)return {content:'OK'};
+        if(messages.length===1)return {content:'{"minutes":0,"items":[]}'};
         const s=snapshot(db,chat), last=s.rows.at(-1);
         const scenes=[
             [{kind:'dm',by:'周宇',to:['我'],text:'你看论坛了吗？大家好像误会了。'},{kind:'event',by:'周宇',to:['陈曦'],text:'给陈曦发了论坛截图。',source:'匿名帖'}],

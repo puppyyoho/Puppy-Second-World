@@ -103,8 +103,8 @@ export function createController(context,render,demo=false){
         c.saveSettingsDebounced();
         render();
         try{
-            const messages=test?[{role:'user',content:'Reply exactly OK.'}]:buildRequest(c,state,cfg);
-            const result=await c.ConnectionManagerRequestService.sendRequest(cfg.profile,messages,test?128:cfg.tokens,
+            const messages=test?[{role:'user',content:'仅返回以下 JSON 对象，不要解释或添加 Markdown：{"minutes":0,"items":[]}'}]:buildRequest(c,state,cfg);
+            const result=await c.ConnectionManagerRequestService.sendRequest(cfg.profile,messages,cfg.tokens,
                 {stream:false,signal:ctrl.signal,extractData:true,includePreset:false},cfg.model?.trim()?{model:cfg.model.trim()}:{});
             if(task!==ctrl)return;
             if(ctrl.signal.aborted)throw Error('请求超时');
@@ -113,10 +113,12 @@ export function createController(context,render,demo=false){
                 status='剧情已改变，已忽略旧结果';
                 return;
             }
-            const body=typeof result==='string'?result:result?.content;
-            if(!body)throw Error('副 API 返回为空');
-            if(test){status='连接成功，已收到回复';return}
-            const data=parseResult(body);
+            const data=parseResult(result);
+            if(test){
+                if(data.items.length)throw Error('副 API 没有按要求返回空的 items 数组，请检查副模型配置。');
+                status='连接成功，JSON 格式检查通过';
+                return;
+            }
             const rows=normalize(data,state.rows,c.name1);
             commit(now.db,now.state,rows,'ai',clamp(data.minutes,0,10080,5));
             save(now);

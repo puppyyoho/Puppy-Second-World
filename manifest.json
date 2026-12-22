@@ -1,0 +1,11 @@
+{
+  "display_name": "第二世界 · Puppy Second World",
+  "loading_order": 120,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "author": "puppyyoho",
+  "version": "0.1.0",
+  "homePage": "https://github.com/puppyyoho/Puppy-Second-World",
+  "auto_update": false
+}

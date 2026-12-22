@@ -1,5 +1,7 @@
 import {defaults,empty,clean,clamp,normalize,snapshot,commit,injection,buildRequest,parseResult} from './core.js';
 
+import {cityCommand} from './city.js';
+import {uid} from './core.js';
 const KEY='puppySecondWorld';
 export function createController(context,render,demo=false){
     let task=null, timer, status='', generation=false, pending=false;
@@ -55,6 +57,15 @@ export function createController(context,render,demo=false){
         if(m.cfg.enabled&&m.cfg.autoReply&&item.kind!=='like')schedule();
         render();
     }
+    function city(input){
+        const m=read();
+        if(!m.valid)throw Error('请先打开聊天');
+        const {row,minutes}=cityCommand(m.state,input,m.c.name1);
+        cancel();
+        const node=commit(m.db,m.state,[{...row,id:uid()}],'city',minutes);
+        save(m);
+        status=node.rows.length>1?'已送达 '+(node.rows.length-1)+' 笔订单':row.text;
+    }
     function seen(ids){
         const m=read();
         if(!m.valid||!ids.some(id=>!m.db.seen.includes(id)))return;
@@ -94,7 +105,7 @@ export function createController(context,render,demo=false){
         try{
             const messages=test?[{role:'user',content:'Reply exactly OK.'}]:buildRequest(c,state,cfg);
             const result=await c.ConnectionManagerRequestService.sendRequest(cfg.profile,messages,test?128:cfg.tokens,
-                {stream:false,signal:ctrl.signal,extractData:true,includePreset:false});
+                {stream:false,signal:ctrl.signal,extractData:true,includePreset:false},cfg.model?.trim()?{model:cfg.model.trim()}:{});
             if(task!==ctrl)return;
             if(ctrl.signal.aborted)throw Error('请求超时');
             const now=read();
@@ -153,5 +164,5 @@ export function createController(context,render,demo=false){
         });
         inject();
     }
-    return {read,configure,run,act,undo,seen,refresh,bind,cancel,dismiss(){if(!task)status=''}};
+    return {read,configure,run,act,city,undo,seen,refresh,bind,cancel,dismiss(){if(!task)status=''}};
 }

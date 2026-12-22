@@ -53,11 +53,13 @@ test('bad JSON, wildcard DM and fake player actions fail closed',()=>{
 test('default off, correct profile, test contains no story, daily cap and undo',async()=>{
     const {ctl,calls,prompts,saves}=mock();
     await ctl.run();assert.equal(calls.length,0);
-    ctl.configure({enabled:true,profile:'side',daily:2});
+    ctl.configure({enabled:true,profile:'side',model:'selected-model',daily:2});
     await ctl.run(true);
     assert.doesNotMatch(JSON.stringify(calls[0][1]),/下雨/);
     await ctl.run();await ctl.run();
-    assert.equal(calls.length,2);assert.equal(calls[1][0],'side');assert.match(prompts.at(-1),/带伞/);
+    assert.equal(calls.length,2);
+    assert.deepEqual(calls[0][4],{model:'selected-model'});
+    assert.deepEqual(calls[1][4],{model:'selected-model'});assert.equal(calls[1][0],'side');assert.match(prompts.at(-1),/带伞/);
     assert.ok(saves()>0);assert.equal(ctl.read().state.turn,1);
     ctl.undo();assert.equal(ctl.read().state.turn,0);assert.equal(prompts.at(-1),'');
 });

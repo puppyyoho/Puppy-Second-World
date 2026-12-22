@@ -76,6 +76,24 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
 .notice{font-size:12px;background:#eeebff;color:#503f93;display:flex;align-items:center;justify-content:space-between;padding:6px 14px}
 .pill{display:inline-block;border-radius:7px;background:#efedf9;color:#6552a5;font-size:11px;padding:2px 7px}
 .wrap{flex-wrap:wrap}
+.wallet{padding:17px 18px;color:white;border-radius:19px;background:radial-gradient(ellipse at 95% -20%,#ab97fe 0%,transparent 65%),linear-gradient(140deg,#343269,#58489c);margin:4px 0 14px;font-size:12px}
+.wallet strong{display:block;font:500 29px/1.6 Arial;margin:1px 0 6px;letter-spacing:.3px}
+.wallet small{color:#e3deff}
+.appgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 16px}
+.app{padding:10px 0;flex-direction:column;background:white;border-radius:16px;border:1px solid var(--line);font-size:13px;font-weight:600}
+.tile{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:#eeeaff;color:#6951bc}
+.tile.map,.plus{color:#147863}.tile.map{background:#ddf4ed}.tile.bank{background:#e3ebff;color:#335bb4}
+.tile.shop{background:#ffe5ec;color:#b04473}.tile.food{background:#ffecdb;color:#ad5715}
+.tile.orders{background:#daf0fc;color:#247195}
+.quiet{padding:12px 0}
+.product{display:grid;place-items:center;background:#eeedf8;border-radius:15px;width:55px;height:58px;font-size:28px;flex:none}
+.row .grow,.row strong{overflow-wrap:anywhere}
+.mapview{height:204px;position:relative;border-radius:17px;overflow:hidden;margin:12px 0}
+.mapview svg{width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-50%);width:25px;height:25px;border:2px solid white;border-radius:50%;background:#554994;color:white;box-shadow:0 3px 6px #29254b43;font-size:12px}
+.pin:active{transform:translate(-50%,-50%) scale(.92)}
+.pin.here{background:#db5270;box-shadow:0 0 0 5px #db527044}
+#config [name=model]{margin:6px 0}
 @media(max-height:640px){.hero{height:110px}.now{font-size:27px}.sub{display:none}.top{padding-top:6px}}
 @media(max-width:440px){.phone:not(.demo){right:8px;bottom:8px;height:calc(100dvh - 16px)}input,select,textarea{font-size:16px}}
 `;
